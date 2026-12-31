@@ -1,0 +1,42 @@
+extends Node3D
+
+const Bed = preload("res://addons/abyss/seabed.gd")
+const Sea = preload("res://addons/abyss/ocean.gd")
+const Islands = preload("res://addons/abyss/islands.gd")
+var bed := Bed.new()
+var sea := Sea.new()
+var sub := Node3D.new()
+
+func _ready() -> void:
+	add_child(bed)
+	bed.build(preload("res://game/molokini.tres"), preload("res://game/molokini_color.tres"))
+	var islands := Islands.new()
+	add_child(islands)
+	islands.build(preload("res://game/islands.tres"))
+	add_child(sea)
+	add_child(sub)
+	sub.position = Vector3(0, 1.1, -340)
+	sub.rotation_degrees.y = -60
+	var camera := Camera3D.new()
+	sub.add_child(camera)
+	camera.current = true
+	camera.far = 60000
+
+	var sky_material := PanoramaSkyMaterial.new()
+	sky_material.panorama = Sea.SKY
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	var environment := Environment.new()
+	environment.sky = sky
+	environment.background_mode = Environment.BG_SKY
+	camera.environment = environment
+
+	var sun := DirectionalLight3D.new()
+	add_child(sun)
+	sun.rotation_degrees = Vector3(-50, 10, 0)
+
+func _process(dt: float) -> void:
+	var wet := 0.0
+	if sub.position.y < sea.level(sub.position):
+		wet = 1.0
+	sea.advance(dt, sub.position, wet)

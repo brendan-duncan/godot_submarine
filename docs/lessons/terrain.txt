@@ -1,0 +1,21 @@
+extends Node3D
+
+const Bed = preload("res://addons/abyss/seabed.gd")
+var bed := Bed.new()
+var sub := Node3D.new()
+
+func _ready() -> void:
+	add_child(bed)
+	bed.build(preload("res://game/molokini.tres"), preload("res://game/molokini_color.tres"))
+	add_child(sub)
+	sub.position = Vector3(64, 1.1, 41)
+	var camera := Camera3D.new()
+	sub.add_child(camera)
+	camera.current = true
+	camera.rotation_degrees.x = -24
+	sub.rotation_degrees.y = -180
+
+	var sun := DirectionalLight3D.new()
+	add_child(sun)
+	sun.rotation_degrees = Vector3(-50, 10, 0)
+	print("Bottom height = ", bed.elevation(64, 41))

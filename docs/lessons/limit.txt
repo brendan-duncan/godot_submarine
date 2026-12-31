@@ -1,0 +1,2 @@
+var bottom := bed.elevation(sub.position.x, sub.position.z)
+	sub.position.y = clampf(sub.position.y, bottom + 2.25, 1.1)

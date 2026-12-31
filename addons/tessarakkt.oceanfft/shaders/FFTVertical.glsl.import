@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://cfksvsrk3ec5b"
+path="res://.godot/imported/FFTVertical.glsl-bbb15df085ef7c12800dce997207623d.res"
+
+[deps]
+
+source_file="res://addons/tessarakkt.oceanfft/shaders/FFTVertical.glsl"
+dest_files=["res://.godot/imported/FFTVertical.glsl-bbb15df085ef7c12800dce997207623d.res"]
+
+[params]
+

@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Build a research submarine • A first Godot field guide</title>
+<style>
+:root{--ink:#102e3c;--sea:#006960;--mist:#e4f1ec;--line:#ccdad8;--paper:#fcfaf5;--sun:#ffbc50;--dark:#082535;--mono:Consolas,"Courier New",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:17px/1.66 "Segoe UI",Arial,sans-serif;color:var(--ink)}
+h1,h2,h3,p,ul,ol,figure,pre{margin:0 0 1em}a{color:var(--sea);text-underline-offset:4px}strong,b{font-weight:650}p,li{max-width:73ch}
+h1,h2{font:normal clamp(38px,4vw,60px)/1.02 Georgia,serif;letter-spacing:-.043em;text-wrap:balance;margin:.3em 0 .55em}
+h3{font-size:22px;line-height:1.28;letter-spacing:-.4px;margin:1.6em 0 .55em}
+h4,.tag,nav strong,figcaption b,th,small{font:700 12px/1.45 var(--mono);text-transform:uppercase;letter-spacing:.11em;color:var(--sea)}
+.top{background:var(--dark);color:white;padding:16px max(calc((100% - 1240px)/2),4%);display:flex;align-items:center;gap:16px;border-bottom:1px solid #36515c}
+.brand{font:700 17px var(--mono);letter-spacing:.2em;color:white;text-decoration:none}
+.top span{color:#8accc0;font:13px var(--mono)}
+button,.action{border:1px solid #97afae;border-radius:6px;cursor:pointer;display:inline-block;padding:7px 14px;background:transparent;color:inherit;font:600 14px/1.45 "Segoe UI",sans-serif;text-decoration:none}
+button:hover,.action:hover{background:#168476;color:white}
+.top button{margin-left:auto;border-color:#53828a}
+.hero{background:var(--dark);color:#fff}
+.cover{max-width:1390px;margin:auto;display:grid;grid-template-columns:43% 57%;align-items:center;padding:54px 5% 64px;gap:0}
+.cover div{padding-right:7%}
+.cover p{color:#bcd0d4;font-size:18px;line-height:1.55}
+.cover h1{font-size:clamp(45px,5.1vw,79px);margin:20px 0 24px}
+.cover .tag{color:#7cdbc6}
+.cover img{width:100%;box-shadow:0 18px 50px #0005;border:1px solid #ffffff2b;border-radius:12px}
+.primary{background:var(--sun);color:#0d2b3b;border-color:var(--sun);margin-right:.4em}
+.wrap{max-width:1240px;margin:auto;padding:0 4%;display:grid;grid-template-columns:230px minmax(0,805px);gap:7%}
+aside{min-width:0}
+nav{position:sticky;top:0;max-height:100vh;overflow:auto;padding:48px 0 28px}
+nav a{display:flex;gap:13px;padding:7px 8px;text-decoration:none;line-height:1.42;font-size:15px;color:#375362;border-left:2px solid transparent}
+nav a span{font:13px/1.7 var(--mono);color:#617c83}
+nav a.current,nav a:hover{color:var(--sea);border-color:var(--sea);background:var(--mist)}
+nav strong{display:block;margin:0 8px 12px}
+nav .meter{height:4px;background:var(--line);margin:20px 8px 8px}
+#bar{height:100%;background:var(--sea);width:0}
+#count{font:13px var(--mono);margin:0 8px}
+section{border-bottom:1px solid var(--line);padding:56px 0;min-width:0}
+section:last-of-type{border:0}
+.lede{font-size:20px;color:#386068;line-height:1.5}
+li{padding-left:.3em;margin:.34em 0}ul,ol{padding-left:1.45em}
+li::marker{font-weight:700;color:var(--sea)}
+figure{margin:24px 0 26px;break-inside:avoid}
+figure img,figure svg,canvas{width:100%;display:block;border-radius:10px}
+figcaption{margin-top:9px;font-size:14px;line-height:1.48;color:#435e66}
+figcaption b{margin-right:8px}
+.note,.try,.lab{background:var(--mist);padding:17px 22px;margin:22px 0;border-left:4px solid var(--sea);border-radius:0 9px 9px 0}
+.try{background:#fff0d4;border-color:#e89926}
+.note b,.try b{display:block;margin-bottom:3px}
+.check{display:flex;gap:10px;font-weight:600;font-size:15px;align-items:start;margin-top:28px;cursor:pointer}
+input{accent-color:var(--sea)}
+input[type=checkbox]{width:18px;height:18px;flex:none;margin-top:4px}
+input[type=range]{width:100%}
+kbd,code,output{font-family:var(--mono);font-size:.92em}
+p code,td code,li code,.note code,.try code{color:#006259;overflow-wrap:anywhere;background:#0b61520c;padding:1px 3px;border-radius:3px}
+kbd{border:1px solid #b4c4c3;border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:white;white-space:nowrap}
+.source,pre{margin:22px 0;border-radius:10px;background:#092637;color:#def2eb;overflow:hidden}
+.source header{padding:10px 16px;background:#12394a;display:flex;align-items:center;justify-content:space-between;gap:8px;font:14px var(--mono);overflow-wrap:anywhere}
+.source small{display:block;font-size:10px;color:#85d9c7;margin-top:4px}
+.copy{font-size:13px;padding:4px 12px}
+pre{overflow:auto;padding:18px 20px;line-height:1.56;font-size:16px;tab-size:4;max-height:66vh}
+.source pre{margin:0}pre code{color:inherit}pre .kw{color:#ffb681}pre .lit{color:#9ce5c8}pre .comment{color:#9cb8c1}
+details{border:1px solid var(--line);border-radius:8px;padding:12px 17px;margin:12px 0;min-width:0}
+summary{cursor:pointer;color:var(--sea);font-weight:650;font-size:16px}
+details[open] summary{margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.52;margin:20px 0}
+td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+td:first-child{width:29%;font-weight:600}
+th{background:var(--mist)}
+.lab{border:1px solid var(--line);border-radius:10px}
+.lab svg{width:100%;display:block}
+.lab label,.lab output{font-weight:600}
+.lab output{display:block;font-size:15px}
+.lab p{font-size:15px;margin:8px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+.two>*{min-width:0}
+code.tree{line-height:1.8;font-size:14px}
+#chart{cursor:crosshair;background:var(--dark);touch-action:pan-y}
+#chart:focus{outline:3px solid #dd9b25}
+footer{text-align:center;padding:36px;background:var(--dark);color:white}footer a{color:#96e2d2}
+@media(max-width:960px){.cover{grid-template-columns:1fr;padding:36px 6%;gap:26px}.cover div{padding:0}.cover img{max-width:780px}.wrap{display:block;padding:0 6%;max-width:850px}nav{position:static;display:grid;grid-template-columns:1fr 1fr;max-height:none;padding:24px 0 0}nav strong,nav .meter,#count{grid-column:1/-1}.top span{display:none}section{padding:36px 0}}
+@media(max-width:570px){body{font-size:16px}.two{grid-template-columns:1fr}nav a{font-size:13px;padding:6px;gap:6px}.lab{padding:12px}.action{margin-bottom:8px}.source header{font-size:12px}pre{font-size:14px;padding:12px}.wrap{padding:0 5%}td,th{font-size:14px;padding:7px}details{padding:10px}.cover h1{font-size:48px}}
+@media print{body{font-size:11pt;background:white}.top,aside,.action,button,.check,footer{display:none}.cover,.wrap{display:block;padding:0}.hero,.cover p,.cover .tag{background:white;color:#123}.cover h1{font-size:44pt}.cover img{max-height:50vh;object-fit:contain}.cover{break-after:page}section{padding:14px 0;break-before:page}h2,h3,summary{break-after:avoid}h2{font-size:28pt}pre,.source{max-height:none;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;font-size:9pt}.source,.source header,pre,pre span,.source small{color:#102e3c!important;background:#eff4f4}.source header{border-bottom:1px solid gray}details:not([open]){display:none}figure,.lab,tr{break-inside:avoid}*{print-color-adjust:exact}}
+</style></head>
+<body id="top">
+<div class="top"><a class="brand" href="#top">◉ NEREID</a><span>FIELD GUIDE &nbsp; / &nbsp; GODOT 4.8</span><button onclick="window.print()">Print guide</button></div>
+<div class="hero"><div class="cover"><div><div class="tag">Molokini, Hawaiʻi &nbsp; / &nbsp; First project</div>
+<h1>Build a research submarine.</h1><p>Begin with one line of output. End at the controls of a submarine over a real volcanic crater. Learn to program along the way.</p>
+<a class="action primary" href="#start">Start building ↓</a><a class="action" href="starter.zip" download>Get assets · 32 MB</a></div>
+<img alt="Through the oval cockpit window, a jellyfish drifts past the first survey station." src="[[photo dive]]"></div></div>
+<div class="wrap"><aside><nav aria-label="Chapters"><strong>In this guide</strong><div id="links" style="display:contents"></div><div class="meter"><div id="bar"></div></div><div id="count" aria-live="polite"></div></nav></aside>
+<main>
+<section id="start" data-nav="Your workspace">
+<div class="tag">00 &nbsp; / &nbsp; Set up</div><h2>Start with an empty project</h2>
+<p class="lede">You will write the small game in <code>game/dive.gd</code>. Then you’ll see how its reusable parts work, from turning a key press into motion to creating the view through the glass.</p>
+<p>No programming experience is assumed. Work one chapter at a time. Run the game after every change. A <strong>checkpoint</strong> is a full working version of your file. Replace the previous version when asked. An <strong>excerpt</strong> is for reading alongside the full file.</p>
+<h3>Collect two sets of files</h3>
+<ol><li><a href="starter.zip" download><b>Starter assets</b></a> contain the artwork, three geographic resources, shader files and OceanFFT wave library. There is no playable scene or game controller.</li>
+<li><a href="scripts.zip" download><b>Reusable GDScript files</b></a> contain the nine small-to-medium scripts in <code>addons/abyss</code>. Leave this ZIP aside until chapter 4. You can also make these files by hand as you read.</li></ol>
+<p>The <a href="https://github.com/brendan-duncan/godot_submarine">complete project on GitHub</a> includes this page and both ZIPs in <code>docs</code>. The lessons, images and source listings are embedded here. Keep the ZIPs with this HTML file when sharing it. You can complete the tutorial offline. For a paper copy, expand any source listings you want included before using <b>Print guide</b>.</p>
+<h3>Create your project</h3>
+<ol><li>Open <a href="https://godotengine.org/download/">Godot 4.8</a>. On Windows, launch the Godot executable from your installation folder. In the Project Manager choose <b>Create</b> or <b>New Project</b>. Use a new, empty folder such as <code>D:\Godot\Projects\NereidPractice</code>. Leave the finished project intact.</li>
+<li>Choose <b>Forward+</b>, then <b>Create &amp; Edit</b>. This project uses the graphics card for wave calculations. Close the editor after it creates <code>project.godot</code>.</li>
+<li>Extract the starter ZIP into a temporary folder in File Explorer. Copy <b>addons</b> and <b>game</b> directly beside <code>project.godot</code>. Reopen the project. Wait for import to finish.</li></ol>
+<pre><code class="tree">NereidPractice/
+├── project.godot           project settings
+├── addons/
+│   ├── abyss/
+│   │   ├── assets/         models, textures, sky
+│   │   └── shaders/        programs for the graphics card
+│   └── tessarakkt.oceanfft/
+└── game/
+    ├── molokini.tres       heights on the dive site
+    ├── molokini_color.tres satellite colors
+    └── islands.tres        distant terrain</code></pre>
+<p>The editor shortens the folder containing <code>project.godot</code> to <code>res://</code>. If you see <code>res://starter/game</code>, move both folders up a level. Godot generates <code>.godot</code> and import metadata on its own.</p>
+<h3>Find the four places you’ll use most</h3>
+<figure><svg viewBox="0 0 740 282" role="img" aria-label="Diagram of Godot editor. Scene above FileSystem on the left, script and 3D view in center, Inspector on right and Output at the bottom.">
+<rect width="740" height="282" rx="10" fill="#0b2837"/>
+<g fill="#164758"><rect x="10" y="42" width="166" height="104" rx="5"/><rect x="10" y="150" width="166" height="122" rx="5"/><rect x="182" y="42" width="364" height="175" rx="5"/><rect x="552" y="42" width="178" height="230" rx="5"/><rect x="182" y="223" width="364" height="49" rx="5"/></g>
+<g font-family="Segoe UI, sans-serif" font-size="16" fill="#eaf6ee"><text x="22" y="25">Project</text><text x="237" y="25">2D　 3D　 Script　 Game</text><text x="575" y="25" fill="#ffbf56">▶ Run　 ■ Stop</text>
+<text x="24" y="70" fill="#9be6d4">Scene</text><text x="24" y="97">What exists?</text><text x="24" y="177" fill="#9be6d4">FileSystem</text><text x="24" y="204">Where is it saved?</text>
+<text x="364" y="114" text-anchor="middle" fill="#9be6d4">Workspace</text><text x="364" y="142" text-anchor="middle">Edit the scene or write code</text>
+<text x="567" y="70" fill="#9be6d4">Inspector</text><text x="567" y="97">Change a property</text><text x="198" y="253" fill="#ffbf56">Output　 /　 Debugger</text></g></svg>
+<figcaption><b>Editor map</b> A simplified layout. The Output panel is where your first program will speak.</figcaption></figure>
+<div class="note"><b>For a closer match to the screenshots</b>In Project Settings, under Display → Window, set the viewport width and height to 1600 and 900. Set Stretch → Mode to <code>canvas_items</code> and keep the aspect ratio. Optional window overrides of 1440 × 810 make it fit a smaller desktop. The finished project also enables 2× MSAA to smooth edges.</div>
+</section>
+<section id="first" data-nav="Your first script">
+<div class="tag">01 &nbsp; / &nbsp; Instructions and values</div><h2>Make the sub report its depth</h2>
+<p>A <strong>node</strong> is one object in Godot. A <strong>scene</strong> saves a group of nodes with one root at the top. A <strong>script</strong> adds instructions to a node. We’ll attach one script to the root and have it create other nodes while the game runs.</p>
+<ol><li>In an empty scene click <b>3D Scene</b>. Select the new <code>Node3D</code> root, press <kbd>F2</kbd> and name it <code>Molokini</code>.</li>
+<li>Press <kbd>Ctrl S</kbd>. Open the <code>game</code> folder and save as <code>dive.tscn</code>. This is the scene file.</li>
+<li>Right-click the root and choose <b>Attach Script</b>. Select GDScript and set the path to <code>res://game/dive.gd</code>. Click Create. Select all the default script text and replace it with the following.</li></ol>
+[[code 01_first]]
+<p>Save. Press <kbd>F5</kbd> and select the current scene if asked which should run first. Look in <b>Output</b> below the editor. A plain background is expected. Stop with <kbd>F8</kbd> before editing.</p>
+<pre><code>Depth in metres = 4.0
+New depth = 6.0</code></pre>
+<table><tr><th>What you typed</th><th>How to read it</th></tr>
+<tr><td><code>extends Node3D</code></td><td>Start with everything a 3D node can do, including holding a position and rotation.</td></tr>
+<tr><td><code>func _ready()</code></td><td>Define a named group of instructions. Godot calls this one automatically when the node is ready. Empty parentheses mean this function needs no input from its caller.</td></tr>
+<tr><td><code>→ void</code></td><td>Type the arrow as <code>-&gt;</code>. The function performs work without handing back a result. The final colon starts an indented block. Use one Tab for each level inside it.</td></tr>
+<tr><td><code>var depth := 4.0</code></td><td>Create a variable named depth. The decimal makes this a <code>float</code>, a number that can have a fraction. The symbol <code>:=</code> tells Godot to infer the type from the starting value.</td></tr>
+<tr><td><code>depth = depth + 2.0</code></td><td>Evaluate the right side first. Read 4, add 2, then store 6 in the same variable. A single equals sign assigns a value. Two equals signs compare values.</td></tr>
+<tr><td><code>print(...)</code></td><td>Call a function. Quoted words are text, called a string. A comma separates the text from the value of the variable.</td></tr></table>
+<div class="try"><b>Predict before running</b>Change 2.0 to 0.5. Will the first line change? Run again. The first print happens before the update, so only the second line should now read 4.5.</div>
+</section>
+<section id="buoy" data-nav="Camera and buoy">
+<div class="tag">02 &nbsp; / &nbsp; Objects and space</div><h2>Give the pilot something to see</h2>
+<p>We’ll represent the submarine with a moving point that carries the camera. A buoy gives the driver a fixed landmark. Replace <code>game/dive.gd</code> with this full version.</p>
+[[code 02_buoy]]
+<figure><img src="[[photo buoy]]" alt="Red buoy centered on an otherwise gray screen"><figcaption><b>Checkpoint 02</b> The bottom of the buoy is visible because we have not added the water yet.</figcaption></figure>
+<p><code>const</code> names a value we won’t reassign. <code>preload</code> asks Godot to prepare the file as it loads the script. A glTF model imports as a saved scene. <code>Buoy.instantiate()</code> creates one usable copy. For a built-in type such as <code>Camera3D</code>, use <code>.new()</code>.</p>
+<p>Anything declared at the left margin, like <code>sub</code>, belongs to this script instance. It survives between function calls. A name declared inside a function, like <code>marker</code>, is local to that call. The buoy stays alive because we added it to the scene tree.</p>
+<div class="two"><pre><code class="tree">Molokini
+├── sub
+│   └── camera
+├── marker
+└── sun</code></pre><p><code>sub.add_child(camera)</code> attaches the camera to the sub. Plain <code>add_child(marker)</code> attaches the buoy to the root. Moving the sub now leaves the buoy behind. These are variable names. Godot may display generated node names.</p></div>
+<p><code>Vector3(x, y, z)</code> holds three numbers. At the starting orientation positive X points right, positive Y points up, and forward points along <strong>negative Z</strong>. The buoy sits half a metre down and five metres ahead. The directional light shines across the whole scene. Its rotation decides the direction of the shadows and highlights.</p>
+<div class="try"><b>Test the coordinate system</b>Change the buoy’s X from 0 to 1. It should move to the right. Try Z equal to 5. The buoy goes behind the camera. Put it back at −5.</div>
+</section>
+<section id="motion" data-nav="Drive and dive">
+<div class="tag">03 &nbsp; / &nbsp; Input and time</div><h2>Turn key presses into motion</h2>
+<p class="lede">The camera already follows its parent. We only have to move the parent. Keep checkpoint 02 and append the two functions below. Both <code>func</code> lines start at the left margin.</p>
+[[motion]]
+<details><summary>Check the complete file after appending</summary>[[code 03_controls]]</details>
+<h3>Two keys make one control</h3>
+<p><code>axis</code> is a helper function we named. The two words in parentheses are inputs, called parameters. Each has the type <code>Key</code>. The arrow promises a decimal number in return. <code>if</code> runs the indented instruction only when its test is true. <code>+=</code> adds and saves the result. <code>return</code> sends that result back to the caller.</p>
+<table><tr><th>W and S</th><th>Calculation inside axis</th><th>drive</th></tr><tr><td>Neither</td><td>Start at zero</td><td>0</td></tr><tr><td>W</td><td>Add one</td><td>1</td></tr><tr><td>S</td><td>Subtract one</td><td>−1</td></tr><tr><td>Both</td><td>Add one, then subtract one</td><td>0</td></tr></table>
+<p>Godot calls <code>_physics_process</code> repeatedly at a fixed tick rate. The input <code>dt</code> tells us how many seconds this tick represents. At 2 metres per second, a half-second moves you 1 metre. Multiplying by time lets a rate describe the same movement at different tick rates.</p>
+<p><code>rotate_y</code> changes the heading around the vertical axis. It takes radians, a unit for angles. The minus sign makes D turn right. <code>sub.basis.z</code> is the sub’s own backward direction after turning. Negating it gives the new forward direction. Multiplying that direction by a speed and a time gives a small change of position.</p>
+<div class="lab"><div class="two"><svg viewBox="0 0 310 280" role="img" aria-label="Top view of a submarine with its heading arrow and north at the top"><circle cx="155" cy="140" r="105" fill="#103744"/>
+<g stroke="#649294" stroke-dasharray="4 5"><path d="M155 35V245M50 140H260"/></g>
+<g fill="#0c4a50" font-family="Consolas, monospace" font-size="14" text-anchor="middle"><text x="155" y="23">N / −Z</text><text x="155" y="267">S / +Z</text><text x="286" y="144">+X</text><text x="24" y="144">−X</text></g>
+<g id="boat" transform="rotate(0 155 140)"><rect x="141" y="105" width="28" height="76" rx="14" fill="#ffbc50"/><rect x="132" y="158" width="46" height="10" rx="5" fill="#ffbc50"/><circle cx="155" cy="121" r="9" fill="#103744"/><path d="M155 100V55M144 68L155 55 166 68" fill="none" stroke="#88e5cd" stroke-width="4"/></g></svg>
+<div><div class="tag">Try a heading</div><label for="heading">Clockwise from north</label><input id="heading" type="range" min="0" max="359" value="0"><output id="direction"></output><p>Slide to 90°. You’re looking east. Holding W now increases X. At 180° it increases Z.</p></div></div></div>
+<div class="try"><b>Run, brake, repeat</b>Tap W. The buoy grows. Tap Q to descend and E to rise. Here, releasing a key stops you instantly. In the finished game there’s momentum, so Space helps you stop. If you lose the buoy, stop and run the scene again.</div>
+</section>
+<section id="bed" data-nav="The real seabed">
+<div class="tag">04 &nbsp; / &nbsp; Resources and limits</div><h2>Put the crater beneath you</h2>
+<p>Bathymetry describes the shape of the underwater terrain. Each number in the NOAA grid is a height in metres relative to mean sea level. Negative values are underwater. Positive values form the exposed crater rim.</p>
+<div class="lab"><div class="tag">Explore the same 513 × 513 samples</div>
+<p>Move the pointer over the chart, tap a spot, or focus the chart and use arrow keys. North is up. The orange line connects the three survey instruments in order.</p>
+<canvas id="chart" width="840" height="640" tabindex="0" aria-label="Interactive NOAA chart. Use arrow keys to inspect elevation around the launch site."></canvas>
+<output id="readout"></output>
+<p><strong>Brown</strong> is land. <strong>Turquoise</strong> shows shallow water. The darkest blue areas drop away from the rim. This is a cropped view of the game grid.</p></div>
+<h3>Add the reusable code</h3>
+<p><strong>Choose one path.</strong> Both lead to the same files. The easier one lets you focus on your own game script first.</p>
+<ul><li><b>Use the kit.</b> Close Godot, extract <a href="scripts.zip" download>scripts.zip</a>, and merge its <code>addons</code> folder into the practice folder beside <code>game</code>. Reopen the project. Check for <code>res://addons/abyss/seabed.gd</code>.</li>
+<li><b>Write each module yourself.</b> Right-click <code>addons/abyss</code> in FileSystem and choose Create New → Script. Enter each filename exactly. Replace the template with the complete file from the expandable listing. Save before making the next script. Start with <code>seabed.gd</code> below. The order for the rest appears in the following chapters.</li></ul>
+[[file seabed]]
+<p>Replace <code>game/dive.gd</code> with checkpoint 04. This practice version points down and south to expose the shape of the terrain. Stay near the starting point. Full wall and chart-edge checks come later.</p>
+[[code 04_floor]]
+<figure><img loading="lazy" src="[[photo floor]]" alt="Sandy crater floor and steep rim in the uncovered terrain lesson"><figcaption><b>Checkpoint 04</b> The exposed sand and rim. The shader already draws moving sunlight patterns, even though the ocean comes next.</figcaption></figure>
+<p><code>preload</code> can load a script as a type. <code>Bed.new()</code> makes our own mesh node from it. <code>bed.build(...)</code> receives two saved data resources with the extension <code>.tres</code>. The first supplies heights and the second supplies satellite colors for the rock above water.</p>
+<h3>Keep the pilot above the floor</h3>
+<p>Read the final two lines of the checkpoint. The first asks for the bottom at the sub’s X and Z, about <strong>−12.94 m</strong> at launch. The second uses <code>clampf</code> to keep the height between a lower and upper limit. The shallowest limit here is the eye’s surface height, 1.1 m. The deepest is the bottom plus a 2.25 m margin.</p>
+<div class="lab"><div class="tag">Side view &nbsp; / &nbsp; launch site</div>
+<svg viewBox="0 0 650 245" role="img" aria-label="The depth slider changes the distance to the sea surface and the bottom"><rect x="0" y="35" width="650" height="175" fill="#0b5265"/><path d="M0 210H650V241H0Z" fill="#cbad79"/><path d="M0 35H650" stroke="#1db49b" stroke-width="3"/><g font-family="Consolas,monospace" font-size="15"><text x="14" y="24">Mean sea level · 0 m</text><text x="14" y="231">Sand · −12.94 m</text></g>
+<g stroke="white" stroke-width="1.8" stroke-dasharray="4 3"><path id="dep" d="M160 35V100"/><path id="alt" d="M465 100V210"/></g>
+<g id="vehicle"><path d="M160 0H465" stroke="#aad9d7" stroke-dasharray="4 3"/><rect x="263" y="-13" width="108" height="26" rx="13" fill="#ffc45e"/><rect x="255" y="-16" width="9" height="32" rx="3" fill="#ffc45e"/><circle cx="351" cy="0" r="8" fill="#113341"/></g><g fill="white" font-family="Consolas,monospace" font-size="16"><text x="21" y="63">Depth</text><text x="490" y="192">Clearance</text></g></svg>
+<label for="depth">Command a dive</label><input type="range" min="0" max="14" value="5" step=".1" id="depth"><output id="meters"></output></div>
+<h3>Inside the mesh</h3>
+<p>Godot draws triangles. A <strong>vertex</strong> is a corner, an <strong>index</strong> identifies a corner in a list, and a <strong>normal</strong> tells the light which way a surface faces. <code>build</code> reserves space for these lists with <code>resize</code>. The two nested <code>for</code> loops visit every row and every column.</p>
+<div class="two"><figure><svg viewBox="0 0 320 242" role="img" aria-label="One terrain cell divided diagonally into a pair of triangles">
+<path d="M58 40H257L58 195Z" fill="#9cdccc"/><path d="M257 40V195H58Z" fill="#ffd08a"/><path d="M58 40H257V195H58ZM58 195L257 40" stroke="#124a51" fill="none" stroke-width="2"/><g fill="#124a51"><circle cx="58" cy="40" r="5"/><circle cx="58" cy="195" r="5"/><circle cx="257" cy="40" r="5"/><circle cx="257" cy="195" r="5"/></g>
+<g fill="#163844" font-family="Consolas,monospace" font-size="16"><text x="49" y="24">i</text><text x="235" y="24">i+1</text><text x="40" y="220">i+N</text><text x="226" y="220">i+N+1</text><text x="84" y="83">first</text><text x="172" y="163">second</text></g></svg><figcaption><b>One cell</b> Four neighboring samples make two triangles.</figcaption></figure>
+<p>Array positions begin at 0. In a row of N points, moving right adds 1 and moving down adds N. So <code>z*N + x</code> finds a point from its row and column. The last row and column have no following cell, which explains the <code>continue</code> in the loop.</p></div>
+[[code seabed/elevation]]
+<p><code>p</code> converts metres into grid coordinates. <code>cell</code> keeps the whole part, and <code>f</code> keeps the fraction across the cell. The comparison selects the triangle under you. Each return line blends its three corner heights. Using the same diagonal in both routines keeps the altitude gauge aligned with the mesh.</p>
+</section>
+<section id="sea" data-nav="Ocean and skyline">
+<div class="tag">05 &nbsp; / &nbsp; Updates and rendering</div><h2>Look across the channel to Maui</h2>
+<p class="lede">We can see for kilometres from the surface. It would be wasteful to draw every distant hill at the resolution of the reef. Two terrain layers solve that problem.</p>
+<table><tr><th>Layer</th><th>What it contributes</th></tr>
+<tr><td>Local grid</td><td>NOAA CUDEM heights spaced roughly 3.2 × 3.4 m. The playable patch is about 1.65 × 1.75 km with a margin at each edge. Its exposed rock picks up Sentinel‑2 colors.</td></tr>
+<tr><td>Distant islands</td><td>Mapzen elevations from AWS Terrain Tiles sampled about every 143 m, with color drawn from Copernicus Sentinel‑2 scenes. These landforms give a geographic horizon. They sit outside the driving area.</td></tr></table>
+<p>On the manual path, save these two scripts now. They use the shader files and FFT library from the starter. With the kit, expand either file to see the same code.</p>
+[[file islands]][[file ocean]]
+<p>Replace the working file with checkpoint 05. Here the pilot starts north of the crater at a heading of 60° for a clear view of Maui. The final game will return to the lagoon.</p>
+[[code 05_skyline]]
+<figure><img loading="lazy" src="[[photo skyline]]" alt="The sunlit silhouette of Maui seen from north of the crater, without the cockpit"><figcaption><b>Checkpoint 05</b> Surface waves in front of the Maui terrain mesh. Clouds come from a sky photograph taken elsewhere.</figcaption></figure>
+<h3>Follow the setup in order</h3>
+<ol><li><code>islands.build</code> reads prepared lists of corners, colors and triangle indices. <code>camera.far = 60000</code> lets the camera see out to 60 km. The distant shader adds atmospheric haze and lowers faraway terrain slightly to approximate Earth’s curvature.</li>
+<li><code>PanoramaSkyMaterial</code> wraps a wide sky photograph around the view. A <code>Sky</code> holds that material. An <code>Environment</code> chooses it for the background. Giving the camera that environment makes it visible.</li>
+<li><code>_process(dt)</code> runs every drawn frame. Our first water switch sets <code>wet</code> to 0 in air and 1 below the swell. <code>sea.advance</code> updates the clock and moves the surface mesh around the eye. The full game blends the transition.</li></ol>
+[[code ocean/level,advance]]
+<p>The two <code>sin</code> calls make gentle repeating swells. The wave library uses a fast Fourier transform, or FFT, to combine many more waves into a grid of offsets. The graphics card moves surface points by those offsets. The pilot follows the large swells so tiny wavelets don’t shake the camera.</p>
+<p><code>_rings</code> makes concentric circles of triangles. They are close together where you can see small details and spread out toward the horizon. <code>_exit_tree</code> returns graphics resources when the scene closes. You can use both routines without knowing the FFT formulas.</p>
+<div class="try"><b>Test a single property</b>Set the far distance to 3100. The distant mountain disappears. Restore 60000. This is a useful clue if you ever have terrain data and a sky but no islands.</div>
+</section>
+<section id="life" data-nav="Wildlife and stations">
+<div class="tag">06 &nbsp; / &nbsp; Sharing and repetition</div><h2>Populate a living reef</h2>
+<p class="lede">Next we’ll assemble the reusable modules. Keep checkpoint 05 in the game script until chapter 8. If you installed the scripts ZIP, these modules are already on disk. If building by hand, save each full file under <code>addons/abyss</code> in the order shown.</p>
+<h3>1 &nbsp; Make one shape</h3>
+<p><code>organisms.gd</code> extends <code>RefCounted</code>. It helps build objects and needs no position in the world. Its <code>begin</code> function prepares a <code>SurfaceTool</code> to collect triangles. <code>finish</code> attaches a shader and returns a mesh for the game to reuse.</p>
+<figure><svg viewBox="0 0 700 185" role="img" aria-label="Three stages of constructing a fish from rings, a mesh and a tail."><rect width="700" height="185" rx="10" fill="#e3eeeb"/>
+<g stroke="#167367" stroke-width="2" fill="none"><ellipse cx="60" cy="82" rx="9" ry="19"/><ellipse cx="99" cy="82" rx="14" ry="40"/><ellipse cx="141" cy="82" rx="13" ry="32"/><ellipse cx="177" cy="82" rx="4" ry="11"/>
+<g transform="translate(224 0)"><ellipse cx="60" cy="82" rx="9" ry="19"/><ellipse cx="99" cy="82" rx="14" ry="40"/><ellipse cx="141" cy="82" rx="13" ry="32"/><ellipse cx="177" cy="82" rx="4" ry="11"/><path d="M60 63L99 42 141 50 177 71M60 101L99 122 141 114 177 93M69 82H181M69 82L99 42 155 82 177 71M60 101L113 82 141 114 181 82"/></g></g>
+<path fill="#da9226" d="M516 82L473 51 484 82 473 113ZM520 65L536 31 591 52M520 94L539 127 597 114"/><path fill="#08756b" d="M504 82Q610 2 660 82Q606 163 504 82"/><circle cx="628" cy="74" r="8" fill="white"/><circle cx="629" cy="74" r="5" fill="#113444"/>
+<g font-family="Consolas,monospace" fill="#0d3842" font-size="15" text-anchor="middle"><text x="116" y="158">ring()</text><text x="340" y="158">join()</text><text x="569" y="158">fish() + fins</text></g></svg><figcaption><b>Mesh construction</b> Simplified cross-sections. One ring is wide at the belly, another narrow at the tail.</figcaption></figure>
+<p><code>ring</code> adds a circle of points, each with a surface direction, a color and a two-number texture address called a UV. <code>join</code> connects the last two rings. <code>fish</code> repeats the process, then calls <code>fin</code> to add triangular fins. The fish shader bends the tail as time passes. <code>jelly</code> makes a bell and long tentacles from the same building blocks.</p>
+<p><code>_branch</code> builds coral by calling itself twice with shorter lengths. This is <strong>recursion</strong>. The level drops by one on every call. At zero it returns, which prevents endless branching.</p>
+[[file organisms]]
+<h3>2 &nbsp; Reuse it around the pilot</h3>
+<p>Read <code>populate</code> in <code>habitat.gd</code>. A loop runs eight times to create eight school centers. A second loop inside it runs twelve times per school. The total is 96 fish, all sharing a single mesh. Each fish node has its own position and size. A <code>seed</code> gives a random generator a repeatable starting point.</p>
+<p>In <code>advance</code>, a school center moves first. Each fish gets a small offset so the group travels together without piling into one spot. The flat array index <code>12*i+j</code> means skip i whole schools, then pick fish j. <code>_wrap</code> moves distant animals back to the opposite side of the viewing area.</p>
+<p>Rocks and coral stay attached to the terrain. <code>cells</code> is a dictionary that finds an existing patch by its grid coordinates. A five-by-five neighborhood follows the pilot. When you cross a patch boundary, <code>_tile</code> fills missing patches. <code>queue_free</code> schedules obsolete ones for removal. <code>_batch</code> uses a MultiMesh to draw many copies efficiently.</p>
+[[file habitat]]
+<h3>3 &nbsp; Place the equipment</h3>
+<p><code>reef.gd</code> groups the habitat, the buoy and the yellow instruments. The helper <code>_piece</code> puts a mesh and a material on one new node. The <code>build</code> loop uses it for a sensor body, cable and rings. <code>advance</code> waits for the FFT textures before assigning floating materials once. After that, it updates the habitat, buoy and blinking light.</p>
+[[file reef]]
+<div class="try"><b>A small change to test after chapter 8</b>Find <code>for i in 21:</code> immediately before the jellyfish creation code in <code>habitat.gd</code>. Change 21 to 5, restart and look around. The update loop asks the array for its actual size, so it adapts automatically. Restore 21 when done.</div>
+</section>
+<section id="cockpit" data-nav="Cockpit and gauges">
+<div class="tag">07 &nbsp; / &nbsp; Showing changing values</div><h2>Build three working instruments</h2>
+<figure><img loading="lazy" src="[[photo maui]]" alt="Cockpit overlooking Maui, with altitude, heading and survey screens at the bottom"><figcaption><b>Pilot’s view</b> This capture uses the same offshore position as checkpoint 05. The final game launches inside the crater.</figcaption></figure>
+<p>Save <code>panel.gd</code> first, then <code>cabin.gd</code> if you’re working manually. A single panel design handles all three displays. The <code>index</code> variable selects what to draw. The variable <code>sim</code> refers to the running expedition, so every screen can read the same position and heading.</p>
+<table><tr><th>Index</th><th>Read the instrument</th></tr>
+<tr><td>0 · Dive</td><td>Depth measures down from the surface. Altitude measures up from the bottom. If you glide over a drop-off at constant depth, altitude increases.</td></tr>
+<tr><td>1 · Helm</td><td>The tape shows compass heading. The speed display converts metres per second to knots by multiplying by 1.94384. A separate word shows forward or reverse.</td></tr>
+<tr><td>2 · Survey</td><td>The target position minus the pilot position gives a direction and distance. Subtract the boat heading from the target bearing to point the amber needle relative to the pilot.</td></tr></table>
+<p>In <code>_draw</code>, <code>match index</code> chooses a block by number. The helper <code>label</code> draws a string at a pixel position. The expression <code>"%03d" % 7</code> formats an integer as <code>007</code>. The expression <code>"%.1f" % 7.36</code> rounds a decimal to <code>7.4</code>.</p>
+[[file panel]]
+<h3>Put a flat display inside a 3D cabin</h3>
+[[code cabin/_display]]
+<ol><li>A <code>SubViewport</code> draws a separate 704 × 300 pixel view. Disabling 3D is enough for lines, text and circles.</li>
+<li><code>Readout.new()</code> creates the panel. Assign its simulation and index before adding it. <code>append</code> saves it in a list for later redraws.</li>
+<li><code>get_texture()</code> supplies a live picture of that view. A material uses this picture on a flat rectangle called a <code>QuadMesh</code>. Unshaded mode and disabled fog keep the numbers legible.</li></ol>
+<p><code>box</code>, <code>dial</code> and <code>seal</code> make the console, fittings and oval window. They share <code>part</code>, which attaches a mesh at a local position. The two sides use −1 and +1 to mirror the equipment. <code>refresh</code> changes the lamps and asks panels to redraw about every 0.05 seconds.</p>
+[[file cabin]]
+</section>
+<section id="assemble" data-nav="Assemble the game">
+<div class="tag">08 &nbsp; / &nbsp; The complete scene</div><h2>Connect the parts and run</h2>
+<p><code>expedition.gd</code> is the last file in <code>addons/abyss</code>. It expects the other eight modules to exist. The scripts ZIP includes it. If working manually, save the full file below before changing your game script.</p>
+[[file expedition]]
+<p><strong>Replace all of game/dive.gd</strong> with the following. The launch settings are the only things this file needs to know. All the practice movement functions now live in the reusable package in expanded form.</p>
+[[code dive]]
+<ol><li>Load the script type and construct one expedition. <code>dive</code> refers to that instance.</li><li>Assign three resources, a start position and a compass heading. A <code>Vector2</code> pair here means east and south on the chart. In the 3D scene these become X and Z.</li><li>Square brackets hold an ordered list of stations. <code>add_child(dive)</code> comes last because attaching the expedition to a running scene triggers its setup. It needs the configuration first.</li></ol>
+<figure><img loading="lazy" src="[[photo surface]]" alt="Starting position at heading 303 with a buoy and three lit cockpit instruments"><figcaption><b>Final checkpoint</b> Launch heading 303°. The station pointer is nearly straight up. Waves and wildlife move, so expect small differences.</figcaption></figure>
+<p>Press <kbd>F5</kbd>. Switch the Scene dock from <strong>Local</strong> to <strong>Remote</strong> while it runs. Most nodes appear only at runtime. Here is the useful part of the tree.</p>
+<pre><code class="tree">Molokini                       game/dive.gd
+└── Expedition                 expedition.gd
+    ├── Seabed                 local chart and height queries
+    ├── Islands                faraway land
+    ├── Ocean                  moving waves
+    ├── Submarine              the part that moves
+    │   ├── Pilot              camera and light shafts
+    │   └── Cabin              frame, screens and lights
+    └── Reef                   wildlife and stations</code></pre>
+<p>Turning the submarine turns both children. Holding the right mouse button rotates only the camera, so you can look around inside the cabin. The ocean and terrain remain independent of the submarine.</p>
+<h3>Read the startup sequence</h3>
+[[code expedition/_ready,_setup_survey]]
+<p><code>_setup_world</code> creates the background, ambient light and sun. The bed must be built before we can look up heights. <code>_setup_camera</code> sets clipping distances and attaches the light-scattering effect. <code>cabin.build(self)</code> passes the expedition itself to the gauges.</p>
+<p>In the survey loop, <code>p.y</code> is the second number on a flat map. The new three-number position uses that as its Z. The middle number is now height, taken from the seabed plus 2.8 m. This places every instrument above its own patch of sand. <code>_reset</code> restores the launch state, then the hints and motor audio start.</p>
+<div class="note"><b>Two names that are easy to mix up</b><code>game/dive.tscn</code> stores the scene, its root and the script attachment. <code>game/dive.gd</code> stores the instructions. Save both. If the editor asks about the main scene, choose the .tscn file.</div>
+</section>
+<section id="pilot" data-nav="The pilot loop">
+<div class="tag">09 &nbsp; / &nbsp; Read the real controller</div><h2>Trace one tick of a dive</h2>
+<p>With the game running, hold <kbd>Q</kbd>. Follow that one input through the actual functions below. All excerpts in this chapter come from <code>expedition.gd</code>. Leave your game script unchanged.</p>
+[[code expedition/_axis,_physics_process]]
+<p>The shorter <code>_axis</code> uses the same idea as the two if statements in chapter 3. Converting <code>true</code> to a float gives 1.0 and <code>false</code> gives 0.0. With only Q down, E minus Q gives <strong>−1</strong>. Space requests zero movement and reduces existing speeds more quickly. Opening the field guide returns early and suspends piloting.</p>
+[[code expedition/pilot,_update_motors]]
+<p><code>move_toward</code> takes a current value, a target and the largest allowed change. A dive approaches −2.6 m/s gradually. Starting from rest with a tick of 1/60 second, the first step is about −0.043 m/s. The next tick begins with that stored speed. This is how momentum appears.</p>
+<p><code>6.0 if drive &gt; 0 else 3.0</code> chooses one of two values. Forward has a higher maximum than reverse. <code>fposmod</code> keeps the heading in one 360-degree circle. Sine and cosine convert that heading to a direction along X and Z. The expression for <code>next_position</code> is the same distance-per-tick idea from chapter 3.</p>
+[[code expedition/_limit_position]]
+<ul><li><b>Chart edge.</b> Leave a margin of 40 m inside the chart. Reject horizontal movement beyond it.</li><li><b>Bottom.</b> Read the center and four nearby heights. The highest one matters because a rock wall can rise before the center reaches it.</li><li><b>Wall and clearance.</b> Reject advances into steep or shallow terrain, then keep the pilot at least 2.25 m above the checked floor. <code>maxf(vertical,0)</code> cancels downward velocity without blocking ascent.</li><li><b>Surface.</b> A Boolean, <code>surfaced</code>, remembers whether the pilot should ride the swell. A dive clears it. Ascending back to the surface sets it again.</li></ul>
+<h3>Switch from sky to water</h3>
+<figure><img loading="lazy" src="[[photo waterline]]" alt="Underwater view just below the surface with soft blue light shafts"><figcaption><b>Crossing</b> Look up near the surface. The buoy and waves stay above the pilot.</figcaption></figure>
+[[code expedition/_process,_light_water]]
+<p><code>wet</code> is now a blend. <code>smoothstep</code> eases between two limits as the eye passes through a wave. <code>lerpf</code> chooses a point between two numbers, and <code>Color.lerp</code> does the same for colors. Less daylight reaches deeper water. The exponential here simply means the first few metres lose light quickly and the rest fade gradually.</p>
+<p><code>_tilt</code> adds bank and bob to the hull. The right mouse input changes <code>aim</code>. When released, the camera eases toward center. <code>_engine_audio</code> makes a repeating sound from a low vibration and filtered noise. The frame loop raises its pitch and volume with movement.</p>
+</section>
+<section id="survey" data-nav="Run the survey">
+<div class="tag">10 &nbsp; / &nbsp; Conditions and tests</div><h2>Collect your first reading</h2>
+<ol><li>Press <kbd>R</kbd> to reset. Hold <kbd>Q</kbd> for about five seconds. The automatic stop should leave roughly 2.3 m of altitude near launch. Let go.</li><li>Keep the pointer near the top of the right screen. Use <kbd>A</kbd> and <kbd>D</kbd> to turn. Advance with <kbd>W</kbd>. Start braking with <kbd>Space</kbd> around 9 m from the target. If you stop short, tap W and brake again.</li><li>Stay within 8 m at low speed. The reading takes 2.5 seconds. Follow the new bearing when the station number advances. Return to the surface with <kbd>E</kbd>.</li></ol>
+<figure><img loading="lazy" src="[[photo reef]]" alt="The yellow research instrument close to the sub after the first reading"><figcaption><b>One down</b> The first station has registered when the right display changes to station 02. You can stop well before getting this close.</figcaption></figure>
+[[code expedition/_scan]]
+<p>The station number in memory begins at 0. After three readings it becomes 3. <code>targets[3]</code> would ask for a fourth element in a three-element list. The first <code>return</code> prevents this error. This early check is sometimes called a guard.</p>
+<p><code>absf</code> ignores the sign of a number. Reversing fast should interrupt a reading just like moving forward fast. The word <code>and</code> means both speed tests must pass. The word <code>or</code> means either problem can restart the timer. <code>progress</code> grows from 0 to 1. When it reaches 1 the next target becomes active.</p>
+<div class="lab"><div class="tag">Test the same rules</div>
+<label for="range">Distance to station</label><input type="range" id="range" min="0" max="15" step=".1" value="6">
+<label for="speed">Forward speed, positive or reverse</label><input type="range" id="speed" min="-3" max="6" step=".1" value="0">
+<label for="vertical">Vertical speed</label><input type="range" id="vertical" min="-2.6" max="2.6" step=".1" value="0">
+<output id="scan"></output><p>What happens at exactly 8 m? Try 7.9 m next. The test uses a strict boundary. Speeds here use metres per second, while the dashboard reports knots.</p></div>
+<h3>Run your own experiments</h3>
+<ul><li><b>Change the view.</b> In <code>game/dive.gd</code> set <code>dive.start</code> to <code>Vector3(0, 1.1, -340)</code> and <code>dive.heading</code> to <code>60.0</code>. Compare with the photo in chapter 7, then restore the original settings.</li>
+<li><b>Lengthen the reading.</b> Set <code>SCAN_SECONDS</code> to 5.0 in <code>expedition.gd</code>. The progress bar should fill half as quickly. Restore 2.5 so the guide text matches.</li>
+<li><b>Check the end of the list.</b> Temporarily keep only <code>[Vector2(48, 31)]</code> in <code>dive.stations</code>. Complete it once. You should see “SURVEY LOGGED” and still be able to steer. Restore the list from chapter 8.</li></ul>
+<div class="note"><b>How the completed project is tested</b>The original project includes <code>tools/check.gd</code>. It drives the same <code>pilot</code> function with numeric commands, visits three stations, checks that the sub resurfaces and saves images. It assumes the original station list. It is separate from the student project and does not simulate keyboard hardware.</div>
+</section>
+<section id="help" data-nav="Fix a problem">
+<div class="tag">11 &nbsp; / &nbsp; Debugging</div><h2>Find the first thing that changed</h2>
+<p>Read the <strong>first</strong> red message in the Debugger. Click its file and line. Fix one thing and run again. Later errors may disappear when the first one is fixed.</p>
+<table><tr><th>Symptom</th><th>What to check first</th></tr>
+<tr><td>Blank gray view</td><td>Expected in chapter 1. Later, check that the scene root has the script icon, the camera is a child of the sub and <code>camera.current</code> is true. F5 should run <code>game/dive.tscn</code>.</td></tr>
+<tr><td>Unexpected indent</td><td>Start <code>func</code> at the left edge. Indent its body one Tab. Inside an <code>if</code> indent a second Tab. Do not mix spaces and tabs for indentation.</td></tr>
+<tr><td>Cannot preload</td><td>Compare the exact path in FileSystem. Check for a nested ZIP folder, a .txt suffix, spelling or capitalization. Wait until imports finish. Check for <code>res://addons/abyss</code> and <code>res://addons/tessarakkt.oceanfft</code>.</td></tr>
+<tr><td>Already declared</td><td>Check for two copies of <code>_ready</code>, <code>extends</code> or another function. Replace entire files for full checkpoints. Append only when specifically directed.</td></tr>
+<tr><td>No ocean</td><td>Confirm Forward+ in the editor and a compute-capable GPU. Check that the five .glsl files under the FFT shaders imported. A headless run cannot show the sea.</td></tr>
+<tr><td>Keys do nothing</td><td>Click the running game to give it focus. Close the H guide. Try R to clear a wall or boundary. Use the physical WASD positions on non-US keyboards.</td></tr>
+<tr><td>Station won’t log</td><td>Check the right screen for the target depth. Range includes the difference in height. Brake, release movement keys and stay within range until the timer finishes.</td></tr></table>
+<h3>Words worth keeping</h3>
+<p><b>Property</b> means a value on an object, like <code>camera.fov</code>. A <b>method</b> is a function on that object, like <code>bed.elevation()</code>. A <b>parameter</b> is the name an input has in the function definition. An <b>argument</b> is the actual value passed to it. A <b>resource</b> holds reusable data. An <b>instance</b> is one specific object made from a type or scene.</p>
+<p>For another example, see Godot’s <a href="https://docs.godotengine.org/en/stable/getting_started/step_by_step/scripting_first_script.html">first script lesson</a> and <a href="https://docs.godotengine.org/en/stable/getting_started/first_3d_game/01.game_setup.html">3D project setup</a>.</p>
+</section>
+<section id="reference" data-nav="Data and shaders">
+<div class="tag">12 &nbsp; / &nbsp; Optional reference</div><h2>Where the island comes from</h2>
+<p>The practice project already contains the converted data. The two Python tools below are for rebuilding it in the original project. Neither tool is used while you play. The game uses GDScript, and Godot shaders handle the graphics work.</p>
+<h3>From public data to local coordinates</h3>
+<ol><li><a href="https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_Hawaii_9428/tiles/index.html">NOAA CUDEM Hawaii</a> combines land heights and underwater elevations. <code>extract.py</code> joins two 2021 tiles, skips their overlapping columns and saves a 513 × 513 crop. It stores decimal heights as bytes in <code>molokini.tres</code>. Elevations may be interpolated. Do not use the game for navigation.</li>
+<li><a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a> provide the regional land heights. The red, green and blue numbers in a Terrarium tile encode one height. <code>islands.py</code> decodes them, reduces detail, skips open sea and leaves the area close to the pilot to NOAA. Far hills are scenery. The playable area remains local.</li>
+<li><a href="https://registry.opendata.aws/sentinel-2-l2a-cogs/">Sentinel‑2 on AWS</a> gives colors from 7 August 2024. A coordinate conversion locates each geographic point in one of two satellite scenes. A sample may cover several metres. The game adds surface detail and uses a neutral color where regional samples are missing or flagged by a simple brightness test. Cloud or shadow artifacts may remain.</li>
+<li>The common origin is near 20.633° N, 156.496° W. Both tools measure east from that point as positive X and south as positive Z. All layer positions share a local scale. The sky, individual rocks, coral and moving animals are artistic additions.</li></ol>
+[[file extract.py]][[file islands.py]]
+<h3>What the graphics card does</h3>
+<p>A <strong>shader</strong> is a small program that the graphics card runs many times. In a spatial shader, <code>vertex()</code> can move points. <code>fragment()</code> computes the appearance of a small visible surface area. A <code>uniform</code> is an input shared across the material. GDScript changes it with <code>set_shader_parameter</code>. Read the opening lines and look for the matching name in the script.</p>
+<p><b>Land and sand.</b> The seabed shader mixes sand and gravel using slope and texture samples. Caustics are the moving bright patterns. The island shader compensates for distance with haze. The local satellite color is blended over exposed rock.</p>
+[[file seabed.gdshader]][[file caustics.gdshaderinc]][[file islands.gdshader]]
+<p><b>Water.</b> OceanFFT supplies displacements. The water shader uses them to move the surface. It estimates the slope for reflections and reads scene depth for transparency. The floating shader uses the same displacement to shift the buoy and driftwood. Scatter samples the path from the eye into the water to approximate light shafts.</p>
+[[file water.gdshader]][[file floating.gdshader]][[file scatter.gdshader]]
+<p><b>Wildlife.</b> The scripts position whole animals. Shaders bend tails, pulse jellyfish bells and shade the tips of coral branches. Look for <code>TIME</code> in each one. It gives a clock without a separate script per fin or tentacle.</p>
+[[file fish.gdshader]][[file jelly.gdshader]][[file coral.gdshader]]
+<h3>Credits</h3>
+<p>Contains modified Copernicus Sentinel data 2024. Terrain Tiles by Mapzen, accessed via AWS. United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data from NOAA. See <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">terrain source credits</a> and the <a href="https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice">Sentinel data notice</a>.</p>
+<p><a href="https://github.com/tessarakkt/godot4-oceanfft">OceanFFT</a> by Tessa Avery includes work by Achal Pandey. The starter includes the MIT license. Sky, rocks, sand, gravel and buoy assets are from <a href="https://polyhaven.com/license">Poly Haven</a>. The original project README lists each asset.</p>
+</section>
+</main></div>
+<footer><a href="#top">Return to the start ↑</a>　 •　 Nereid / Molokini</footer>
+<script>
+const $=id=>document.getElementById(id)
+const sections=Array.from(document.querySelectorAll('main section'))
+const boxes=[]
+function progress(){
+  const total=boxes.filter(b=>b.checked).length
+  $('bar').style.width=100*total/boxes.length+'%'
+  $('count').textContent=total+' of '+boxes.length+' completed'
+}
+sections.forEach((s,i)=>{
+  const link=document.createElement('a')
+  link.href='#'+s.id
+  link.innerHTML='<span>'+String(i).padStart(2,'0')+'</span>'+s.dataset.nav
+  $('links').append(link)
+  const label=document.createElement('label')
+  label.className='check'
+  const b=document.createElement('input')
+  b.type='checkbox'
+  const key='nereid:'+s.id
+  try{b.checked=localStorage.getItem(key)==='1'}catch{}
+  b.onchange=()=>{try{localStorage.setItem(key,b.checked?'1':'0')}catch{}progress()}
+  label.append(b,'Mark this chapter complete')
+  s.append(label)
+  boxes.push(b)
+})
+progress()
+function highlight(){
+ let i=0
+ sections.forEach((s,j)=>{if(s.getBoundingClientRect().top<150)i=j})
+ Array.from($('links').children).forEach((a,j)=>a.classList.toggle('current',j===i))
+}
+window.addEventListener('scroll',highlight,{passive:true})
+highlight()
+document.querySelectorAll('pre code').forEach(el=>{
+  if(el.classList.contains('tree'))return
+  const str=el.textContent
+  const parts=str.split(/(#[^\n]*|\/\/[^\n]*|"(?:[^"\\]|\\.)*"|\b(?:const|var|func|extends|return|true|false|if|else|for|in|and|not|or|match|void|class_name|uniform|float|int|bool|vec3|vec2|def|import|from|while|continue)\b)/g)
+  el.textContent=''
+  parts.forEach((p,i)=>{
+    if(!p)return
+    if(i%2===0){el.append(p);return}
+    const span=document.createElement('span')
+    span.className=p.startsWith('#')||p.startsWith('//')?'comment':p.startsWith('"')?'lit':'kw'
+    span.textContent=p
+    el.append(span)
+  })
+})
+for(const b of document.querySelectorAll('button.copy')){
+ b.onclick=async()=>{
+  const code=b.closest('.source').querySelector('code')
+  try{await navigator.clipboard.writeText(code.textContent);b.textContent='Copied'}
+  catch{
+   const range=document.createRange()
+   range.selectNodeContents(code)
+   const selection=window.getSelection()
+   selection.removeAllRanges()
+   selection.addRange(range)
+   b.textContent='Press Ctrl+C'
+  }
+  setTimeout(()=>b.textContent='Copy',2100)
+ }
+}
+function update(){
+ const h=+$('heading').value,r=h*Math.PI/180
+ $('boat').setAttribute('transform','rotate('+h+' 155 140)')
+ $('direction').textContent=h+'°  ·  X '+(Math.abs(Math.sin(r))<1e-10?0:Math.sin(r)).toFixed(2)+'  /  Z '+(Math.abs(Math.cos(r))<1e-10?0:-Math.cos(r)).toFixed(2)
+ const d=+$('depth').value, actual=Math.min(d,10.69), y=35+actual/12.94*175
+ $('vehicle').setAttribute('transform','translate(0 '+y+')')
+ $('dep').setAttribute('d','M160 35V'+y)
+ $('alt').setAttribute('d','M465 '+y+'V210')
+ $('meters').textContent='Depth '+actual.toFixed(2)+' m  ·  Altitude '+(12.94-actual).toFixed(2)+' m'+(d>actual?'  ·  ALT HOLD':'')
+ const range=+$('range').value,s=+$('speed').value,v=+$('vertical').value
+ $('scan').textContent=range+' m   /   '+s+' m/s   /   '+v+' m/s   →   '+(range>=8?'Too far':Math.abs(s)>=1.5?'Brake':Math.abs(v)>=1?'Level off':'Reading can advance')
+}
+document.querySelectorAll('input[type=range]').forEach(i=>i.oninput=update)
+update()
+const bytes=Uint8Array.from(atob('[[grid]]'),c=>c.charCodeAt(0))
+const grid=new Float32Array(bytes.buffer)
+const canvas=$('chart'), ctx=canvas.getContext('2d')
+const base=document.createElement('canvas')
+base.width=840;base.height=640
+const art=base.getContext('2d')
+const image=art.createImageData(840,640)
+function pix(x,z){return [420+x/1.5,320+z/1.5]}
+function index(x,y){return Math.round(256+(y-320)*1.5/3.417)*513+Math.round(256+(x-420)*1.5/3.216)}
+for(let j=0;j<640;j++){
+ for(let i=0;i<840;i++){
+  const n=index(i,j), v=grid[n], f=Math.exp(Math.min(0,v)*0.038)
+  const shade=Math.max(.62,Math.min(1.26,1+(grid[n+1]-grid[n-1]+grid[n+513]-grid[n-513])*.022))
+  const contour=Math.floor(v/10)!==Math.floor(grid[n+1]/10)||Math.floor(v/10)!==Math.floor(grid[n+513]/10)
+  const col=v>0?[176+v,126+v,76+v*.8]:[7+50*f,32+170*f,53+134*f]
+  const k=4*(j*840+i)
+  for(let a=0;a<3;a++) image.data[k+a]=col[a]*shade+(contour?16:0)
+  image.data[k+3]=255
+ }
+}
+art.putImageData(image,0,0)
+art.font='bold 19px Segoe UI, sans-serif'
+art.lineWidth=3
+art.strokeStyle='#ffb63b'
+art.beginPath()
+for(const station of [[64,41],[48,31],[125,-18],[153,-183]])art.lineTo(...pix(...station))
+art.stroke()
+for(const [x,z,text,tx,ty] of [[64,41,'Launch',24,34],[48,31,'01',-40,-8],[125,-18,'02',15,-6],[153,-183,'03',14,4]]){
+ const [a,b]=pix(x,z)
+ art.fillStyle=text==='Launch'?'#fff':'#ffc764'
+ art.beginPath();art.arc(a,b,6,0,2*Math.PI);art.fill()
+ art.shadowColor='#000';art.shadowBlur=5;art.fillText(text,a+tx,b+ty);art.shadowBlur=0
+}
+art.fillStyle='white';art.fillText('↑  N',34,48);art.fillText('300 m',34,590)
+art.fillRect(34,604,200,4)
+let cx=463,cy=347
+function draw(){
+ ctx.drawImage(base,0,0)
+ ctx.strokeStyle='white';ctx.lineWidth=2
+ ctx.beginPath();ctx.arc(cx,cy,11,0,Math.PI*2);ctx.stroke()
+ const n=index(cx,cy)
+ $('readout').textContent='X '+Math.round((n%513-256)*3.216)+' m   /   Z '+Math.round((Math.floor(n/513)-256)*3.417)+' m   /   Grid height '+grid[n].toFixed(1)+' m'
+}
+draw()
+function move(x,y){cx=Math.min(839,Math.max(0,x));cy=Math.min(639,Math.max(0,y));draw()}
+canvas.onpointermove=canvas.onpointerdown=e=>{
+ const box=canvas.getBoundingClientRect()
+ move((e.clientX-box.left)*840/box.width,(e.clientY-box.top)*640/box.height)
+}
+canvas.onkeydown=e=>{
+ const d={ArrowUp:[0,-4],ArrowDown:[0,4],ArrowLeft:[-4,0],ArrowRight:[4,0]}[e.key]
+ if(d){e.preventDefault();move(cx+d[0],cy+d[1])}
+}
+</script></body></html>
